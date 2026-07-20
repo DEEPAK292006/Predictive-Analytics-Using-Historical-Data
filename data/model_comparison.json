@@ -1,0 +1,17 @@
+{
+    "Linear Regression": {
+        "MAE": 13.3077,
+        "RMSE": 20.3849,
+        "R2": 0.6293
+    },
+    "Ridge Regression": {
+        "MAE": 13.309,
+        "RMSE": 20.3893,
+        "R2": 0.6291
+    },
+    "Polynomial Regression (Deg 2)": {
+        "MAE": 12.9872,
+        "RMSE": 20.1021,
+        "R2": 0.6395
+    }
+}

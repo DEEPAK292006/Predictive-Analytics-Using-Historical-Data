@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FutureStore Analytics - Predictive Forecasting Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Controls -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-chart-line"></i>
+                </div>
+                <div>
+                    <h2>FutureStore</h2>
+                    <p>Predictive Analytics Hub</p>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3><i class="fa-solid fa-sliders"></i> Dataset Settings</h3>
+                
+                <div class="control-group">
+                    <label for="trend-slope">Trend Strength (Slope)</label>
+                    <div class="slider-container">
+                        <input type="range" id="trend-slope" min="0" max="100" value="50">
+                        <span class="slider-value" id="trend-slope-val">Medium</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label for="noise-level">Noise & Volatility</label>
+                    <div class="slider-container">
+                        <input type="range" id="noise-level" min="0" max="100" value="40">
+                        <span class="slider-value" id="noise-level-val">Normal</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label for="seasonality-type">Seasonality Patterns</label>
+                    <div class="checkbox-group">
+                        <label class="custom-checkbox">
+                            <input type="checkbox" id="season-weekly" checked>
+                            <span class="checkmark"></span>
+                            Weekly Cycle (Weekend Peak)
+                        </label>
+                        <label class="custom-checkbox">
+                            <input type="checkbox" id="season-annual" checked>
+                            <span class="checkmark"></span>
+                            Annual Cycle (December Peak)
+                        </label>
+                        <label class="custom-checkbox">
+                            <input type="checkbox" id="promo-spikes" checked>
+                            <span class="checkmark"></span>
+                            Random Promo Spikes
+                        </label>
+                    </div>
+                </div>
+                
+                <button id="regenerate-data-btn" class="btn btn-secondary">
+                    <i class="fa-solid fa-rotate"></i> Regenerate Dataset
+                </button>
+            </div>
+
+            <div class="sidebar-section">
+                <h3><i class="fa-solid fa-brain"></i> Model Settings</h3>
+                
+                <div class="control-group">
+                    <label for="model-select">Forecasting Model</label>
+                    <select id="model-select">
+                        <option value="linear">Linear Regression (OLS)</option>
+                        <option value="poly">Polynomial Regression</option>
+                        <option value="sma">Simple Moving Average (SMA)</option>
+                        <option value="holtwinters">Holt-Winters Smoothing</option>
+                    </select>
+                </div>
+
+                <!-- Model specific settings (shown/hidden dynamically) -->
+                <div id="poly-settings" class="model-extra-settings" style="display: none;">
+                    <div class="control-group">
+                        <label for="poly-degree">Polynomial Degree</label>
+                        <div class="slider-container">
+                            <input type="range" id="poly-degree" min="1" max="5" value="2">
+                            <span class="slider-value" id="poly-degree-val">2</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="sma-settings" class="model-extra-settings" style="display: none;">
+                    <div class="control-group">
+                        <label for="sma-window">Window Period (Days)</label>
+                        <div class="slider-container">
+                            <input type="range" id="sma-window" min="2" max="30" value="7">
+                            <span class="slider-value" id="sma-window-val">7 Days</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="hw-settings" class="model-extra-settings" style="display: none;">
+                    <div class="control-group">
+                        <label for="hw-alpha">Alpha (Level Smoothing)</label>
+                        <div class="slider-container">
+                            <input type="range" id="hw-alpha" min="0.05" max="0.95" step="0.05" value="0.2">
+                            <span class="slider-value" id="hw-alpha-val">0.20</span>
+                        </div>
+                    </div>
+                    <div class="control-group">
+                        <label for="hw-beta">Beta (Trend Smoothing)</label>
+                        <div class="slider-container">
+                            <input type="range" id="hw-beta" min="0.0" max="0.95" step="0.05" value="0.1">
+                            <span class="slider-value" id="hw-beta-val">0.10</span>
+                        </div>
+                    </div>
+                    <div class="control-group">
+                        <label for="hw-gamma">Gamma (Seasonal Smoothing)</label>
+                        <div class="slider-container">
+                            <input type="range" id="hw-gamma" min="0.05" max="0.95" step="0.05" value="0.3">
+                            <span class="slider-value" id="hw-gamma-val">0.30</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label for="train-split">Train / Test Split Ratio</label>
+                    <div class="slider-container">
+                        <input type="range" id="train-split" min="50" max="90" value="80">
+                        <span class="slider-value" id="train-split-val">80% Train</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label for="forecast-horizon">Forecast Horizon (Days)</label>
+                    <div class="slider-container">
+                        <input type="range" id="forecast-horizon" min="7" max="90" value="30">
+                        <span class="slider-value" id="forecast-horizon-val">30 Days</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Dashboard Panel -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="dashboard-header">
+                <div class="header-left">
+                    <h1>Predictive Analytics & Forecasting Dashboard</h1>
+                    <p>Train machine learning & statistical time-series models on historical sales data to forecast future trends.</p>
+                </div>
+                <div class="header-right">
+                    <div class="status-indicator">
+                        <span class="status-dot green"></span>
+                        <span id="data-status">Historical Sales Loaded</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Metrics Container -->
+            <section class="metrics-row">
+                <div class="metric-card" id="metric-r2-card">
+                    <div class="metric-icon blue">
+                        <i class="fa-solid fa-bullseye"></i>
+                    </div>
+                    <div class="metric-info">
+                        <h3>R-Squared (R²) Score</h3>
+                        <p class="metric-value" id="metric-r2">0.854</p>
+                        <span class="metric-desc">Proportion of variance explained by model</span>
+                    </div>
+                    <div class="metric-tooltip">
+                        R² measures how well predictions match actual values. 1.0 is a perfect fit, while 0.0 means the model performs no better than predicting the average sales.
+                    </div>
+                </div>
+
+                <div class="metric-card" id="metric-mae-card">
+                    <div class="metric-icon purple">
+                        <i class="fa-solid fa-gauge-high"></i>
+                    </div>
+                    <div class="metric-info">
+                        <h3>Mean Absolute Error (MAE)</h3>
+                        <p class="metric-value" id="metric-mae">11.45</p>
+                        <span class="metric-desc">Average absolute size of forecast errors</span>
+                    </div>
+                    <div class="metric-tooltip">
+                        MAE shows the average absolute difference between predicted and actual sales (in units). Lower is better.
+                    </div>
+                </div>
+
+                <div class="metric-card" id="metric-rmse-card">
+                    <div class="metric-icon pink">
+                        <i class="fa-solid fa-arrow-down-up-across-line"></i>
+                    </div>
+                    <div class="metric-info">
+                        <h3>RMSE</h3>
+                        <p class="metric-value" id="metric-rmse">14.22</p>
+                        <span class="metric-desc">Root Mean Squared Error</span>
+                    </div>
+                    <div class="metric-tooltip">
+                        RMSE penalizes larger errors more heavily than MAE. Useful for highlighting severe mispredictions. Lower is better.
+                    </div>
+                </div>
+            </section>
+
+            <!-- Charts Section -->
+            <section class="chart-section card">
+                <div class="card-header">
+                    <div class="card-title-group">
+                        <i class="fa-solid fa-chart-area icon-purple"></i>
+                        <div>
+                            <h2>Historical Sales and Forecast Projection</h2>
+                            <p>Light shaded area represents training data, followed by testing data, and the future forecast projection.</p>
+                        </div>
+                    </div>
+                    <div class="chart-toggle-group">
+                        <button id="chart-btn-main" class="toggle-btn active">Forecast View</button>
+                        <button id="chart-btn-residuals" class="toggle-btn">Residuals Analysis</button>
+                    </div>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="forecastChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Educational / Guide Section -->
+            <section class="educational-section card">
+                <div class="card-header">
+                    <i class="fa-solid fa-graduation-cap icon-pink"></i>
+                    <div>
+                        <h2>Data Science Learning Academy</h2>
+                        <p>Explore the concepts, formulas, and math behind the models and evaluation metrics.</p>
+                    </div>
+                </div>
+                
+                <div class="tabs-container">
+                    <div class="tabs-list">
+                        <button class="tab-link active" data-tab="tab-time-series">Time Series Components</button>
+                        <button class="tab-link" data-tab="tab-regression">Regression Models</button>
+                        <button class="tab-link" data-tab="tab-hw">Holt-Winters Smoothing</button>
+                        <button class="tab-link" data-tab="tab-evaluation">Evaluating Accuracy</button>
+                    </div>
+
+                    <div class="tab-content active" id="tab-time-series">
+                        <div class="grid-2-col">
+                            <div>
+                                <h3>Decomposing a Time Series</h3>
+                                <p>Time series data contains information recorded chronologically. Real-world sales figures are typically modeled as a combination of four core components:</p>
+                                <ul class="concept-list">
+                                    <li><strong>Base Demand ($B_t$):</strong> The baseline volume of sales without trend or cycle.</li>
+                                    <li><strong>Trend ($T_t$):</strong> Long-term direction of the data (upward, downward, or stationary).</li>
+                                    <li><strong>Seasonality ($S_t$):</strong> Periodic fluctuations that repeat regularly (e.g., weekly weekend surges or yearly holiday peaks).</li>
+                                    <li><strong>Noise / Irregularity ($I_t$):</strong> Unpredictable, random variations (like supply chain hiccups or weather events).</li>
+                                </ul>
+                                <p class="equation-box">
+                                    <strong>Additive Model Formula:</strong><br>
+                                    $$Y_t = B_t + T_t + S_t + I_t$$
+                                </p>
+                            </div>
+                            <div class="info-visual-panel">
+                                <h4>Interactive Exercise:</h4>
+                                <p>Try adjusting the <strong>Trend Strength</strong> and <strong>Noise</strong> sliders in the sidebar. You can turn weekly/yearly seasonality on or off. Watch how the historical chart updates dynamically, demonstrating how different patterns are constructed!</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="tab-regression">
+                        <div class="grid-2-col">
+                            <div>
+                                <h3>Regression for Forecasting</h3>
+                                <p>Regression models treat time-series forecasting as finding a function mapping inputs (like the time index $t$, day of week, or previous sales) to the target sales value $Y_t$.</p>
+                                
+                                <h4>Linear Regression (OLS)</h4>
+                                <p>Attempts to fit a straight line to the data:
+                                    <span class="math-block">$$Y_t = \beta_0 + \beta_1 \cdot t + \epsilon$$</span>
+                                    Where $\beta_0$ is the intercept, $\beta_1$ is the slope, and $t$ is the day index. Good for capture general long-term growth, but fails to capture seasonal oscillations.
+                                </p>
+
+                                <h4>Polynomial Regression</h4>
+                                <p>Fits a curved polynomial equation:
+                                    <span class="math-block">$$Y_t = \beta_0 + \beta_1 \cdot t + \beta_2 \cdot t^2 + \dots + \beta_d \cdot t^d + \epsilon$$</span>
+                                    Allows the trend line to bend. 
+                                    <span class="alert-inline warning"><i class="fa-solid fa-triangle-exclamation"></i> <strong>Overfitting Warning:</strong> Increasing the degree ($d$) fits historical training points extremely well, but can swing wildly when forecasting outside the range! Try setting Degree to 5 to see this.</span>
+                                </p>
+                            </div>
+                            <div class="info-visual-panel">
+                                <h4>How the OLS Solver Works:</h4>
+                                <p>Our JavaScript engine solves the Ordinary Least Squares matrix equation directly on the client side using the normal equation:</p>
+                                <p class="equation-box">
+                                    $$\boldsymbol{\beta} = (\mathbf{X}^T \mathbf{X})^{-1} \mathbf{X}^T \mathbf{y}$$
+                                </p>
+                                <p>This computes the optimal weights ($\boldsymbol{\beta}$) that minimize the sum of squared differences between predictions and actual values.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="tab-hw">
+                        <div class="grid-2-col">
+                            <div>
+                                <h3>Holt-Winters Exponential Smoothing</h3>
+                                <p>Holt-Winters (also called Triple Exponential Smoothing) is one of the most powerful statistical forecasting algorithms. It applies exponential weights to past observations, decreasing older data points exponentially.</p>
+                                <p>It uses three smoothing constants between 0 and 1:</p>
+                                <ul class="concept-list">
+                                    <li><strong>$\alpha$ (Alpha - Level):</strong> Smooths the baseline value. Higher values react faster to recent changes.</li>
+                                    <li><strong>$\beta$ (Beta - Trend):</strong> Smooths the trend. Determines how quickly the model updates its growth rate.</li>
+                                    <li><strong>$\gamma$ (Gamma - Seasonality):</strong> Smooths the periodic seasonal pattern.</li>
+                                </ul>
+                            </div>
+                            <div class="info-visual-panel">
+                                <h4>The Smoothing Recurrences:</h4>
+                                <p>For level $L_t$, trend $T_t$, and seasonal component $S_t$ with period length $p$:</p>
+                                <div class="equation-box" style="font-size: 0.9em; line-height: 1.6;">
+                                    $$L_t = \alpha(Y_t - S_{t-p}) + (1-\alpha)(L_{t-1} + T_{t-1})$$
+                                    $$T_t = \beta(L_t - L_{t-1}) + (1-\beta)T_{t-1}$$
+                                    $$S_t = \gamma(Y_t - L_t) + (1-\gamma)S_{t-p}$$
+                                </div>
+                                <p>This model is highly effective because it explicitly updates level, trend, and seasonal components at each step, making it excellent for recurring sales cycles.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="tab-evaluation">
+                        <div class="grid-2-col">
+                            <div>
+                                <h3>Understanding Evaluation Metrics</h3>
+                                <p>To know if a model is reliable, we split the data chronologically into a <strong>Training Set</strong> (for teaching the model) and a <strong>Test Set</strong> (for testing accuracy on unseen data). We compute errors on the Test Set:</p>
+                                
+                                <h4>Mean Absolute Error (MAE)</h4>
+                                <p>The average magnitude of errors, ignoring direction:
+                                    <span class="math-block">$$\text{MAE} = \frac{1}{N} \sum_{t=1}^N |Y_t - \hat{Y}_t|$$</span>
+                                    Very intuitive: if MAE is 15, your forecast is off by 15 sales units on average.
+                                </p>
+                            </div>
+                            <div>
+                                <h4>Root Mean Squared Error (RMSE)</h4>
+                                <p>The square root of average squared errors:
+                                    <span class="math-block">$$\text{RMSE} = \sqrt{\frac{1}{N} \sum_{t=1}^N (Y_t - \hat{Y}_t)^2}$$</span>
+                                    Because errors are squared before averaging, RMSE penalizes large outliers much more than MAE.
+                                </p>
+                                
+                                <h4>Coefficient of Determination ($R^2$)</h4>
+                                <p>The proportion of target variance explained by the features:
+                                    <span class="math-block">$$R^2 = 1 - \frac{\sum (Y_t - \hat{Y}_t)^2}{\sum (Y_t - \bar{Y})^2}$$</span>
+                                    $R^2$ ranges from $-\infty$ to $1.0$. A value of $0.85$ means the model captures 85% of the data's movements.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    
+    <!-- Link JS files -->
+    <script src="app.js"></script>
+</body>
+</html>
